@@ -7,10 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,23 +22,27 @@ import com.pdfreader.viewmodel.PdfViewModel
 
 class MainActivity : ComponentActivity() {
 
-    private var pendingUri: Uri? = null
+    private var pendingUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        handleIntent(intent)
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+        }
 
         setContent {
             val viewModel: PdfViewModel = viewModel()
             val state by viewModel.state.collectAsState()
             val pageBitmap by viewModel.pageBitmap.collectAsState()
-            var isDarkTheme by remember { mutableStateOf(false) }
+            var isDarkTheme by rememberSaveable { mutableStateOf(false) }
 
-            if (pendingUri != null && !state.isLoaded) {
-                viewModel.openDocument(pendingUri!!)
-                pendingUri = null
+            LaunchedEffect(pendingUri) {
+                pendingUri?.let { uri ->
+                    viewModel.openDocument(uri)
+                    pendingUri = null
+                }
             }
 
             LectorPdfTheme(darkTheme = isDarkTheme) {
@@ -67,6 +72,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
