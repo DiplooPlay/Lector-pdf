@@ -1,6 +1,6 @@
 # LectorPdf
 
-Minimalist PDF reader for Android built with Kotlin and Jetpack Compose. Uses Android's native `PdfRenderer` for rendering — no third-party PDF rendering libraries.
+Minimalist PDF reader for Android built with Kotlin and Jetpack Compose. Uses Android's native `PdfRenderer` for rendering.
 
 ## Features
 
@@ -18,10 +18,10 @@ Minimalist PDF reader for Android built with Kotlin and Jetpack Compose. Uses An
 | Layer | Technology |
 |---|---|
 | Language | Kotlin 2.0.21 |
-| UI | Jetpack Compose (BOM 2024.12.01) + Material 3 |
-| PDF Rendering | `android.graphics.pdf.PdfRenderer` (Android API 21+) |
-| Text Extraction | Apache PDFBox Android (`com.tom-roush:pdfbox-android:2.0.27.0`) |
-| Architecture | MVVM (AndroidViewModel + StateFlow) |
+| UI | Jetpack Compose + Material 3 |
+| PDF Rendering | `android.graphics.pdf.PdfRenderer` |
+| Text Extraction | Apache PDFBox Android |
+| Architecture | MVVM |
 | Min SDK | 31 (Android 12) |
 | Target SDK | 35 |
 | Build | AGP 8.8.0, Gradle 8.10.2, R8 minification |
