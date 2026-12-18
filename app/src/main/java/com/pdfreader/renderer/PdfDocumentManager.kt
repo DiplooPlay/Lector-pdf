@@ -25,17 +25,24 @@ class PdfDocumentManager(private val context: Context) {
         get() = synchronized(lock) { renderer?.pageCount ?: 0 }
 
     suspend fun open(uri: Uri): Result<Int> = withContext(Dispatchers.IO) {
+        currentCoroutineContext().ensureActive()
         runCatching {
             synchronized(lock) {
                 closeLocked()
-                currentUri = uri
                 val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
                     ?: throw IllegalStateException("Could not open file descriptor")
-                fd = descriptor
-                renderer = PdfRenderer(descriptor)
-                renderer?.pageCount ?: 0
+                try {
+                    val pdfRenderer = PdfRenderer(descriptor)
+                    fd = descriptor
+                    renderer = pdfRenderer
+                    currentUri = uri
+                    pdfRenderer.pageCount
+                } catch (t: Throwable) {
+                    runCatching { descriptor.close() }
+                    throw t
+                }
             }
-        }
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     suspend fun renderPage(
