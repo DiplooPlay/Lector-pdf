@@ -21,7 +21,10 @@ data class PdfState(
     val fileName: String = "",
     val error: String? = null,
     val extractedText: String? = null,
-    val isExtractingText: Boolean = false
+    val isExtractingText: Boolean = false,
+    val isSharing: Boolean = false,
+    val shareUri: Uri? = null,
+    val shareError: String? = null
 )
 
 class PdfViewModel(application: Application) : AndroidViewModel(application) {
@@ -39,11 +42,13 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
     private var openJob: Job? = null
     private var renderJob: Job? = null
     private var extractJob: Job? = null
+    private var shareJob: Job? = null
 
     fun openDocument(uri: Uri) {
         openJob?.cancel()
         renderJob?.cancel()
         extractJob?.cancel()
+        shareJob?.cancel()
         _pageBitmap.value = null
 
         openJob = viewModelScope.launch {
@@ -138,6 +143,37 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(error = null)
     }
 
+    fun shareCurrentDocument() {
+        val s = _state.value
+        if (!s.isLoaded || s.isSharing) return
+
+        shareJob?.cancel()
+        shareJob = viewModelScope.launch {
+            _state.value = _state.value.copy(isSharing = true, shareError = null)
+            docManager.createShareUri(s.fileName)
+                .onSuccess { uri ->
+                    _state.value = _state.value.copy(
+                        isSharing = false,
+                        shareUri = uri
+                    )
+                }
+                .onFailure { e ->
+                    _state.value = _state.value.copy(
+                        isSharing = false,
+                        shareError = e.message ?: "No se pudo compartir el PDF"
+                    )
+                }
+        }
+    }
+
+    fun clearShareUri() {
+        _state.value = _state.value.copy(shareUri = null)
+    }
+
+    fun clearShareError() {
+        _state.value = _state.value.copy(shareError = null)
+    }
+
     private fun renderCurrentPage() {
         val s = _state.value
         if (!s.isLoaded || lastViewportWidth <= 0 || lastViewportHeight <= 0) return
@@ -160,6 +196,7 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
         openJob?.cancel()
         renderJob?.cancel()
         extractJob?.cancel()
+        shareJob?.cancel()
         docManager.close()
         _pageBitmap.value = null
         _state.value = PdfState()

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.core.content.FileProvider
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import kotlinx.coroutines.CancellationException
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class PdfDocumentManager(private val context: Context) {
 
@@ -87,6 +89,38 @@ class PdfDocumentManager(private val context: Context) {
                 }
                 stripper.getText(pdfBoxDoc)
             }
+        }.onFailure { if (it is CancellationException) throw it }
+    }
+
+    suspend fun createShareUri(displayName: String): Result<Uri> = withContext(Dispatchers.IO) {
+        currentCoroutineContext().ensureActive()
+        runCatching {
+            val uri = synchronized(lock) { currentUri }
+                ?: throw IllegalStateException("No document open")
+            val rawName = displayName
+                .substringAfterLast('/')
+                .substringAfterLast('\\')
+                .ifBlank { "document.pdf" }
+            val safeBase = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val fileName = if (safeBase.endsWith(".pdf", ignoreCase = true)) {
+                safeBase
+            } else {
+                "$safeBase.pdf"
+            }
+
+            val shareDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
+            shareDir.listFiles()?.forEach { it.delete() }
+            val targetFile = File(shareDir, fileName)
+
+            val inputStream = context.contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("Could not open input stream")
+            inputStream.use { input ->
+                targetFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            currentCoroutineContext().ensureActive()
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
         }.onFailure { if (it is CancellationException) throw it }
     }
 
