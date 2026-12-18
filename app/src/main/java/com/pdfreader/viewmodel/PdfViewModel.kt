@@ -134,6 +134,10 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    fun clearError() {
+        _state.value = _state.value.copy(error = null)
+    }
+
     private fun renderCurrentPage() {
         val s = _state.value
         if (!s.isLoaded || lastViewportWidth <= 0 || lastViewportHeight <= 0) return

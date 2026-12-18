@@ -62,6 +62,9 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     MainScreen(
+                        isLoading = state.isLoading,
+                        error = state.error,
+                        onDismissError = viewModel::clearError,
                         onFileSelected = viewModel::openDocument,
                         modifier = Modifier.fillMaxSize()
                     )
