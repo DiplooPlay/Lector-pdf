@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -94,7 +95,7 @@ fun PdfViewerScreen(
 
     val bgColor = if (isDarkTheme) Color(0xFF1E1E1E) else Color(0xFFF5F5F5)
     val surfaceColor = if (isDarkTheme) Color(0xFF2D2D2D) else Color.White
-    val textColor = if (isDarkTheme) Color.White else Color.Unspecified
+    val textColor = if (isDarkTheme) Color.White else MaterialTheme.colorScheme.onSurface
     val colorFilter = if (isDarkTheme) androidx.compose.ui.graphics.ColorFilter.colorMatrix(INVERT_MATRIX) else null
 
     val textSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -202,9 +203,15 @@ fun PdfViewerScreen(
         }
 
         Card(
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(8.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = surfaceColor),
+            colors = CardDefaults.cardColors(
+                containerColor = surfaceColor,
+                contentColor = textColor
+            ),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Row(
