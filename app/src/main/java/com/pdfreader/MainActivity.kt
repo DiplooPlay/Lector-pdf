@@ -1,8 +1,10 @@
 package com.pdfreader
 
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -45,6 +47,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            LaunchedEffect(state.shareUri) {
+                state.shareUri?.let { uri ->
+                    sharePdf(uri, state.fileName)
+                    viewModel.clearShareUri()
+                }
+            }
+
+            LaunchedEffect(state.shareError) {
+                state.shareError?.let { msg ->
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                    viewModel.clearShareError()
+                }
+            }
+
             LectorPdfTheme(darkTheme = isDarkTheme) {
                 if (state.isLoaded) {
                     PdfViewerScreen(
@@ -58,6 +74,7 @@ class MainActivity : ComponentActivity() {
                         onViewportSizeChanged = viewModel::updateViewportSize,
                         onExtractText = viewModel::extractTextFromCurrentPage,
                         onDismissText = viewModel::clearExtractedText,
+                        onShare = viewModel::shareCurrentDocument,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -82,6 +99,21 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_VIEW && intent.data != null) {
             pendingUri = intent.data
+        }
+    }
+
+    private fun sharePdf(uri: Uri, fileName: String) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, fileName)
+            clipData = ClipData.newUri(contentResolver, fileName, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(shareIntent, "Compartir PDF"))
+        }.onFailure {
+            Toast.makeText(this, "No hay aplicación disponible para compartir", Toast.LENGTH_SHORT).show()
         }
     }
 }

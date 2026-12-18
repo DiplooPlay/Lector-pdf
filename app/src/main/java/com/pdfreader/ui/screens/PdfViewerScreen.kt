@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TextSnippet
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pdfreader.viewmodel.PdfState
@@ -86,6 +88,7 @@ fun PdfViewerScreen(
     onViewportSizeChanged: (width: Int, height: Int) -> Unit,
     onExtractText: () -> Unit,
     onDismissText: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
@@ -126,7 +129,14 @@ fun PdfViewerScreen(
 
     Column(modifier = modifier.fillMaxSize().background(bgColor)) {
         TopAppBar(
-            title = { Text(text = state.fileName, maxLines = 1, color = textColor) },
+            title = {
+                Text(
+                    text = state.fileName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = textColor
+                )
+            },
             navigationIcon = {
                 IconButton(onClick = {
                     scale = 1f; offsetX = 0f; offsetY = 0f; onBack()
@@ -135,6 +145,9 @@ fun PdfViewerScreen(
                 }
             },
             actions = {
+                IconButton(onClick = onShare, enabled = !state.isSharing) {
+                    Icon(Icons.Outlined.Share, contentDescription = "Compartir PDF", tint = textColor)
+                }
                 IconButton(onClick = onExtractText) {
                     Icon(Icons.Outlined.TextSnippet, contentDescription = "Extraer texto", tint = textColor)
                 }
