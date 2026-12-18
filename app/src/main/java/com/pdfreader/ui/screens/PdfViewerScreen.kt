@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -96,6 +98,7 @@ fun PdfViewerScreen(
     val colorFilter = if (isDarkTheme) androidx.compose.ui.graphics.ColorFilter.colorMatrix(INVERT_MATRIX) else null
 
     val textSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val clipboardManager = LocalClipboardManager.current
 
     val fitSize = remember(viewportSize, pageBitmap) {
         if (viewportSize == IntSize.Zero || pageBitmap == null) IntSize.Zero
@@ -240,7 +243,7 @@ fun PdfViewerScreen(
         }
     }
 
-    if (state.extractedText != null) {
+    if (state.isExtractingText || state.extractedText != null) {
         ModalBottomSheet(
             onDismissRequest = onDismissText,
             sheetState = textSheetState,
@@ -258,13 +261,24 @@ fun PdfViewerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = "Texto de la página ${state.currentPage + 1}",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = textColor,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (!state.isExtractingText && !state.extractedText.isNullOrEmpty()) {
+                        IconButton(onClick = {
+                            clipboardManager.setText(AnnotatedString(state.extractedText))
+                        }) {
+                            Icon(
+                                imageVector = Icons.Outlined.ContentCopy,
+                                contentDescription = "Copiar texto",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -277,9 +291,12 @@ fun PdfViewerScreen(
                         CircularProgressIndicator()
                     }
                 } else {
+                    val displayText = state.extractedText.orEmpty()
+                        .ifEmpty { "(sin texto extraíble en esta página)" }
                     androidx.compose.foundation.text.selection.SelectionContainer {
                         Text(
-                            text = state.extractedText,
+                            text = displayText,
+                            color = textColor,
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 13.sp,
